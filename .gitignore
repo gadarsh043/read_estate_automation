@@ -1,0 +1,7 @@
+node_modules/
+dist/
+.env
+.DS_Store
+CODEX.md
+PROJECT_SPEC.md
+pitch.md

@@ -191,3 +191,19 @@ localpro-listings/
 ├── vite.config.js
 └── README.md
 ```
+
+## Implementation Notes And Issues Seen
+
+- `VITE_N8N_WEBHOOK_URL` must be the Webhook node URL, not the workflow editor page. Valid forms are `/webhook/...` or `/webhook-test/...`.
+- Keep an importable n8n workflow JSON in the repo. Local `localhost:5678` instances are often only reachable from the user's browser session, not every automation environment.
+- In local development, n8n webhook calls should go through the Vite dev server proxy to avoid browser CORS preflight failures against `localhost:5678`.
+- The Google Places field should load the Maps script dynamically when a key is present and degrade to manual address entry when the script is unavailable.
+- The Excel export helper should lazy-load `xlsx` so spreadsheet code does not bloat the initial app bundle.
+- Shared browser modules should avoid top-level `await`; Vite production builds can fail on default browser targets if top-level `await` is used casually.
+- Restart the Vite dev server after any `.env` change. The browser can otherwise keep using stale keys and show misleading `401 Unauthorized` responses.
+- Supabase setup must include both schema and policies. The browser client needs:
+  - `listings` table `select`, `insert`, and `update` access for the chosen auth role
+  - `storage.objects` access for uploads into the configured bucket
+- A public bucket in Supabase does not automatically allow uploads. Public only means public read access.
+- Photo upload paths should preserve the original extension once. Avoid generating names like `foo.jpg.jpg` or `bar.webp.webp`.
+- The upload layer may temporarily fall back to `blob:` preview URLs if Supabase storage fails, but production-quality debugging should expose the actual storage error message to the user or logs.

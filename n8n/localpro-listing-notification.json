@@ -1,0 +1,107 @@
+{
+  "name": "LocalPRO Listing Notification",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "localpro-listing-submit",
+        "responseMode": "responseNode",
+        "options": {
+          "allowedOrigins": "http://localhost:5173"
+        }
+      },
+      "id": "c6053541-3b66-4d3e-b347-4c004c494f2a",
+      "name": "Listing Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        260,
+        300
+      ],
+      "webhookId": "localpro-listing-submit"
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $json.body.agent_email }}",
+        "subject": "=New Listing Submitted: {{ $json.body.address }}, ${{ $json.body.price }}",
+        "emailType": "html",
+        "message": "=<h2>New Listing Submitted</h2><p><strong>Address:</strong> {{ $json.body.address }}</p><p><strong>City/State:</strong> {{ $json.body.city }}, {{ $json.body.state }}</p><p><strong>Price:</strong> ${{ $json.body.price }}</p><p><strong>Beds/Baths:</strong> {{ $json.body.bedrooms }} BR / {{ $json.body.bathrooms }} BA</p><p><strong>Agent:</strong> {{ $json.body.agent_name }} ({{ $json.body.agent_email }})</p><p><strong>Features:</strong> {{ $json.body.features || 'None provided' }}</p><p><a href=\"{{ $json.body.listing_url }}\">View listing</a></p>",
+        "options": {}
+      },
+      "id": "07c2938a-eb45-4d8c-8630-02d162bde1f5",
+      "name": "Send Gmail",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        560,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={\"success\": true, \"message\": \"Team notified\"}",
+        "options": {
+          "responseCode": 200,
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Access-Control-Allow-Origin",
+                "value": "http://localhost:5173"
+              },
+              {
+                "name": "Access-Control-Allow-Methods",
+                "value": "POST, OPTIONS"
+              },
+              {
+                "name": "Access-Control-Allow-Headers",
+                "value": "Content-Type"
+              }
+            ]
+          }
+        }
+      },
+      "id": "9f2f0bd4-2e7b-45fc-8f08-b8e7e3722308",
+      "name": "Respond Success",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        860,
+        300
+      ]
+    }
+  ],
+  "connections": {
+    "Listing Webhook": {
+      "main": [
+        [
+          {
+            "node": "Send Gmail",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Gmail": {
+      "main": [
+        [
+          {
+            "node": "Respond Success",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "8a736f0a-3140-4f67-8e63-a840463733b7",
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "active": false
+}

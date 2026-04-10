@@ -213,3 +213,21 @@ VITE_GOOGLE_PLACES_API_KEY=
 9. Add stale detection logic
 10. Polish UI, test full flow end-to-end
 11. Record Loom video
+
+## Implementation Learnings
+- Page-layer code should tolerate either named or default exports from `src/stores/listingStore.js` and the service modules. That keeps the UI resilient while the data layer is still being scaffolded.
+- Google Places autocomplete only works when the Maps script is actually present in the browser. The intake form should degrade cleanly to manual address entry when the script is missing.
+- Retry handling in the submission flow needs to preserve the latest successful step payload, especially after marketing generation, so later retries have the content they depend on.
+- Vite production builds in this project should avoid top-level `await` in shared modules. Keep dependency loading either static (`import ... from`) or inside async functions so the default browser target still builds cleanly.
+- `src/stores/listingStore.js` is the source of truth for the app contract and exports the Zustand hook as the default export. Pages should call the concrete actions there instead of guessing alternate method names.
+- Load `xlsx` only inside the Excel export function. That keeps the main bundle smaller and avoids shipping spreadsheet code on routes that never export anything.
+- Excel export helpers may return `void` while still performing a browser download. The UI should treat that as success unless the helper explicitly returns `false` or throws.
+- Photo uploads need a real Supabase storage bucket. The form layer should target a configurable bucket name and fall back to local object URLs only when storage is unavailable so the UI still works in demo mode.
+- `VITE_N8N_WEBHOOK_URL` must point to the Webhook node endpoint such as `/webhook/...` or `/webhook-test/...`, not the n8n workflow editor URL `/workflow/...`.
+- When `.env` values change in a Vite app, the dev server must be fully restarted. A valid key on disk can still produce browser `401 Unauthorized` errors if the running dev server is using an older env snapshot.
+- A Supabase public storage bucket only guarantees public reads. Browser uploads still require matching `storage.objects` policies for the `anon` role or whatever auth model the prototype uses.
+- The `listings` table also needs explicit `select`, `insert`, and `update` access for the browser client. Bucket setup alone is not enough; missing table policies will break the listing flow even if storage works.
+- Supabase storage upload paths should not duplicate file extensions. Building `fileName` from the original filename and then appending `.${ext}` again produces paths like `img1.jpeg.jpeg`, which is a concrete bug to avoid.
+- Swallowing storage upload errors and falling back to `blob:` URLs is acceptable for demo continuity, but it hides the real Supabase failure. During debugging, surface the upload error body instead of silently continuing.
+- Local n8n instances may not be reachable from automated tooling even if they are visible in the browser. Keep an importable workflow JSON in the repo so setup does not depend on direct CLI access to the local n8n process.
+- Browser-to-`localhost:5678` webhook calls will hit CORS preflight in development. For local n8n, route requests through a same-origin Vite proxy such as `/api/n8n/notify` instead of calling the webhook URL directly from the browser.
